@@ -1,3 +1,4 @@
+export const instant = false;
 import { prisma } from "@/lib/prisma";
 
 
@@ -138,3 +139,4 @@ export default async function ProgressPage() {
     </main>
   );
 }
+
