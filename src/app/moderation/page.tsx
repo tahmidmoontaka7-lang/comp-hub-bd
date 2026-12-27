@@ -1,11 +1,17 @@
 export const instant = false;
 
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ModerationQueue } from "./queue";
 
 export default async function ModerationPage() {
   await connection();
+
+  const sessionUser = await getSessionUser();
+  if (!sessionUser) redirect("/login?next=%2Fmoderation");
+  if (sessionUser.role !== "ADMIN" && sessionUser.role !== "MODERATOR") redirect("/");
 
   const competitions = await prisma.competition.findMany({
     where: { status: "PENDING" },

@@ -36,7 +36,6 @@ export default function SubmitCompetitionPage() {
       registrationUrl: optional("registrationUrl"),
       sourceUrl: optional("sourceUrl"),
       posterUrl: optional("posterUrl"),
-      createdById: String(values.get("createdById") ?? "").trim(),
     };
 
     try {
@@ -73,7 +72,10 @@ export default function SubmitCompetitionPage() {
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-700 text-lg font-black text-white">ক</span>
             <span><span className="block text-lg font-extrabold">কম্প-হাব</span><span className="block text-xs text-slate-500">বাংলাদেশের প্রতিযোগিতা</span></span>
           </Link>
-          <Link href="/" className="rounded-lg px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">← তালিকায় ফিরুন</Link>
+          <div className="flex items-center gap-1">
+            <Link href="/login?next=%2Fsubmit" className="rounded-lg px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">লগইন</Link>
+            <Link href="/" className="rounded-lg px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">← তালিকা</Link>
+          </div>
         </header>
 
         <section className="mb-6 rounded-3xl bg-emerald-950 px-5 py-7 text-white sm:px-8 sm:py-9">
@@ -130,7 +132,7 @@ export default function SubmitCompetitionPage() {
           </section>
 
           <section aria-labelledby="links-heading" className="border-t border-slate-100 pt-6">
-            <h2 id="links-heading" className="mb-4 text-lg font-bold">লিংক ও জমাদানকারী</h2>
+            <h2 id="links-heading" className="mb-4 text-lg font-bold">প্রতিযোগিতার লিংক</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className={`${labelClassName} sm:col-span-2`}>নিবন্ধন লিংক
                 <input name="registrationUrl" type="url" className={fieldClassName} placeholder="https://example.com/register" />
@@ -140,10 +142,6 @@ export default function SubmitCompetitionPage() {
               </label>
               <label className={labelClassName}>পোস্টার লিংক
                 <input name="posterUrl" type="url" className={fieldClassName} placeholder="https://example.com/poster.jpg" />
-              </label>
-              <label className={`${labelClassName} sm:col-span-2`}>আপনার অ্যাকাউন্ট আইডি <span className="text-rose-600">*</span>
-                <input name="createdById" required minLength={1} className={fieldClassName} placeholder="আপনার নিবন্ধিত User ID" />
-                <span className="mt-1 block text-xs font-normal leading-5 text-slate-500">বর্তমানে জমা সংরক্ষণে বিদ্যমান অ্যাকাউন্টের ID প্রয়োজন। লগইন ব্যবস্থা যুক্ত হলে এটি স্বয়ংক্রিয়ভাবে পূরণ হবে।</span>
               </label>
             </div>
           </section>

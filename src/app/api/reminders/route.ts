@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createReminderSubscriptionSchema, getReminderSchedule } from "@/modules/reminders/schema";
 
@@ -7,6 +8,16 @@ function errorResponse(code: string, message: string, status: number) {
 }
 
 export async function POST(request: Request) {
+  let sessionUser;
+  try {
+    sessionUser = await getSessionUser();
+  } catch {
+    return errorResponse("INTERNAL_ERROR", "Unable to verify the current session.", 500);
+  }
+  if (!sessionUser) {
+    return errorResponse("UNAUTHENTICATED", "Authentication is required.", 401);
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -19,19 +30,15 @@ export async function POST(request: Request) {
     return errorResponse("VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid reminder subscription.", 400);
   }
 
-  const { userId, competitionId, windows, channel } = parsed.data;
+  const { competitionId, windows, channel } = parsed.data;
+  const userId = sessionUser.id;
 
   try {
     const result = await prisma.$transaction(async (transaction) => {
-      const [user, competition] = await Promise.all([
-        transaction.user.findUnique({ where: { id: userId }, select: { id: true } }),
-        transaction.competition.findUnique({
-          where: { id: competitionId },
-          select: { id: true, status: true, registrationDeadline: true },
-        }),
-      ]);
-
-      if (!user) return { error: "USER_NOT_FOUND" as const };
+      const competition = await transaction.competition.findUnique({
+        where: { id: competitionId },
+        select: { id: true, status: true, registrationDeadline: true },
+      });
       if (!competition || competition.status !== "APPROVED") return { error: "COMPETITION_NOT_FOUND" as const };
 
       const schedule = getReminderSchedule(competition.registrationDeadline, windows);
@@ -75,7 +82,6 @@ export async function POST(request: Request) {
     });
 
     if ("error" in result) {
-      if (result.error === "USER_NOT_FOUND") return errorResponse("USER_NOT_FOUND", "User not found.", 404);
       if (result.error === "COMPETITION_NOT_FOUND") return errorResponse("COMPETITION_NOT_FOUND", "Approved competition not found.", 404);
       if (result.error === "NO_FUTURE_REMINDERS") return errorResponse("NO_FUTURE_REMINDERS", "All selected reminder times have already passed.", 400);
       return errorResponse("ALREADY_SUBSCRIBED", "Reminders for the selected windows already exist.", 409);

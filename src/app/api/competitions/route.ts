@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createCompetitionSchema, normalizeTitle } from "@/modules/competitions/schema";
 
@@ -17,6 +18,16 @@ function errorResponse(code: string, message: string, status: number) {
 }
 
 export async function POST(request: Request) {
+  let sessionUser;
+  try {
+    sessionUser = await getSessionUser();
+  } catch {
+    return errorResponse("INTERNAL_ERROR", "Unable to verify the current session.", 500);
+  }
+  if (!sessionUser) {
+    return errorResponse("UNAUTHENTICATED", "Authentication is required.", 401);
+  }
+
   let body: unknown;
 
   try {
@@ -57,6 +68,7 @@ export async function POST(request: Request) {
       data: {
         ...data,
         normalizedTitle,
+        createdById: sessionUser.id,
         status: "PENDING",
       },
     });

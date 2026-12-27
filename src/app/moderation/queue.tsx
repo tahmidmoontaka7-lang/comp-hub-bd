@@ -35,17 +35,11 @@ const dhakaDate = new Intl.DateTimeFormat("bn-BD", {
 
 export function ModerationQueue({ initialCompetitions }: Props) {
   const [competitions, setCompetitions] = useState(initialCompetitions);
-  const [actorId, setActorId] = useState("");
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   async function moderate(competitionId: string, action: "APPROVE" | "REJECT") {
-    if (!actorId.trim()) {
-      setMessage({ type: "error", text: "অনুমোদন বা প্রত্যাখ্যানের আগে আপনার Moderator/Admin User ID দিন।" });
-      return;
-    }
-
     setBusyId(competitionId);
     setMessage(null);
     try {
@@ -53,7 +47,6 @@ export function ModerationQueue({ initialCompetitions }: Props) {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          actorId: actorId.trim(),
           action,
           ...(reasons[competitionId]?.trim() ? { reason: reasons[competitionId].trim() } : {}),
         }),
@@ -94,12 +87,6 @@ export function ModerationQueue({ initialCompetitions }: Props) {
             <div><h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">মডারেশন কিউ</h1><p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">প্রতিটি প্রতিযোগিতার তথ্য যাচাই করে অনুমোদন বা প্রত্যাখ্যান করুন। সিদ্ধান্তের সঙ্গে অডিট লগ সংরক্ষিত হবে।</p></div>
             <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-semibold text-slate-200">অপেক্ষমাণ: {competitions.length.toLocaleString("bn-BD")}</span>
           </div>
-        </section>
-
-        <section className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
-          <label className="block text-sm font-bold text-amber-950" htmlFor="moderator-id">Moderator/Admin User ID</label>
-          <p className="mt-1 text-sm leading-6 text-amber-900">বর্তমান API এই ID-র ব্যবহারকারী Moderator বা Admin কিনা তা যাচাই করে। এটি কেবল এই পৃষ্ঠায় ব্যবহৃত হবে।</p>
-          <input id="moderator-id" value={actorId} onChange={(event) => setActorId(event.target.value)} autoComplete="off" className="mt-3 min-h-11 w-full rounded-xl border border-amber-300 bg-white px-3.5 text-sm outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-100 sm:max-w-xl" placeholder="আপনার User ID" />
         </section>
 
         {message && <div role={message.type === "error" ? "alert" : "status"} aria-live="polite" className={`mb-5 rounded-xl border p-4 text-sm ${message.type === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}>{message.text}</div>}

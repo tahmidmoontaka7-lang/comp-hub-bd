@@ -1,9 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const moderationActionSchema = z.object({
-  actorId: z.string().trim().min(1),
   action: z.enum(["APPROVE", "REJECT"]),
   reason: z.string().trim().max(1000).optional(),
 });
@@ -21,6 +21,19 @@ export async function PATCH(
     return errorResponse("INVALID_COMPETITION_ID", "Competition ID is required.", 400);
   }
 
+  let sessionUser;
+  try {
+    sessionUser = await getSessionUser();
+  } catch {
+    return errorResponse("INTERNAL_ERROR", "Unable to verify the current session.", 500);
+  }
+  if (!sessionUser) {
+    return errorResponse("UNAUTHENTICATED", "Authentication is required.", 401);
+  }
+  if (sessionUser.role !== "ADMIN" && sessionUser.role !== "MODERATOR") {
+    return errorResponse("FORBIDDEN", "Only an admin or moderator can review competitions.", 403);
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -33,19 +46,11 @@ export async function PATCH(
     return errorResponse("VALIDATION_ERROR", parsed.error.issues[0]?.message ?? "Invalid moderation request.", 400);
   }
 
-  const { actorId, action, reason } = parsed.data;
+  const { action, reason } = parsed.data;
+  const actorId = sessionUser.id;
 
   try {
     const result = await prisma.$transaction(async (transaction) => {
-      const actor = await transaction.user.findUnique({
-        where: { id: actorId },
-        select: { role: true },
-      });
-
-      if (!actor || (actor.role !== "ADMIN" && actor.role !== "MODERATOR")) {
-        return { error: "FORBIDDEN" as const };
-      }
-
       const updated = await transaction.competition.updateMany({
         where: { id, status: "PENDING" },
         data: { status: action === "APPROVE" ? "APPROVED" : "REJECTED" },
@@ -74,9 +79,6 @@ export async function PATCH(
     });
 
     if ("error" in result) {
-      if (result.error === "FORBIDDEN") {
-        return errorResponse("FORBIDDEN", "Only an admin or moderator can review competitions.", 403);
-      }
       if (result.error === "NOT_FOUND") {
         return errorResponse("NOT_FOUND", "Competition not found.", 404);
       }
@@ -86,7 +88,7 @@ export async function PATCH(
     return Response.json({ data: result.competition, auditLog: result.auditLog });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
-      return errorResponse("INVALID_ACTOR", "The specified moderation actor does not exist.", 400);
+      return errorResponse("INVALID_RELATION", "The moderation actor or competition does not exist.", 400);
     }
     return errorResponse("INTERNAL_ERROR", "Unable to update competition moderation status.", 500);
   }

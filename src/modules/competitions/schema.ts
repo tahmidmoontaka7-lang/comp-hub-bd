@@ -64,7 +64,4 @@ export const createCompetitionSchema = z.object({
   registrationUrl: optionalUrlSchema,
   sourceUrl: optionalUrlSchema,
   posterUrl: optionalUrlSchema,
-  // The Competition model requires an owner; replace this with the authenticated
-  // session's user ID when authentication is introduced.
-  createdById: z.string().trim().min(1),
 });

@@ -4,7 +4,6 @@ export const reminderWindowTypes = ["DAYS_7", "DAY_1", "HOURS_3"] as const;
 export const reminderChannels = ["PUSH", "EMAIL", "TELEGRAM"] as const;
 
 export const createReminderSubscriptionSchema = z.object({
-  userId: z.string().trim().min(1),
   competitionId: z.string().trim().min(1),
   windows: z.array(z.enum(reminderWindowTypes)).min(1).max(reminderWindowTypes.length)
     .refine((windows) => new Set(windows).size === windows.length, "Reminder windows must not contain duplicates."),
