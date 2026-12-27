@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma";
 
-export const dynamic = "force-dynamic";
 
 const moduleChecklist = [
   { name: "প্রতিযোগিতার তালিকা ও জমা", detail: "প্রতিযোগিতা দেখা ও জমা দেওয়ার API", status: "DONE" },
